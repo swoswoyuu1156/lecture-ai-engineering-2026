@@ -75,7 +75,7 @@ Terraformを用いることで、複数のAWSサービスをまとめて構築�
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎
+- どこまで進んだか：発展1
 - やったこと：
 
 Terraformを使用してAWS上にチャットアプリをデプロイし、認証、回答生成、ログの確認を行った。また、実際の入出力トークン数を基に、月額推論費用を試算した。
@@ -183,23 +183,184 @@ AWSへのログイン、Terraformのplanとapplyの実行、チャットアプ�
 
 ### 実装 の記録
 
-<!-- 実装まで進んだら書きます。 -->
-
 - 変更したところと理由：
+
+`simplechat/terraform/terraform.tfvars` の `model_id` を `us.amazon.nova-lite-v1:0` から `us.amazon.nova-micro-v1:0` に変更した。軽量なモデルに変更することで、回答内容や処理時間、トークン数、メモリ使用量にどのような違いが生じるかを確認するためである。
+
 - plan の差分（最後の行と、変わるリソース）：
+
+```
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+`aws_lambda_function.chat` の環境変数 `MODEL_ID` が、以下のように更新されることを確認した。
+
+```
+# aws_lambda_function.chat will be updated in-place
+~ resource "aws_lambda_function" "chat" {
+      id = "simplechat-chat"
+
+    ~ environment {
+        ~ variables = {
+            ~ "MODEL_ID" = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+          }
+      }
+  }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+リソースの新規作成や削除は発生せず、既存のLambda関数のみが更新されることを確認してからapplyを実行した。
+
+```
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+```
+
 - 変更の前後の結果（同じ質問での違い）：
+
+変更前後で「機械学習と深層学習の違いを教えてください。」という同じ質問を送信した。
+
+| 比較項目 | Nova Lite（変更前） | Nova Micro（変更後） |
+|---|---:|---:|
+| 入力トークン数 | 16 | 16 |
+| 出力トークン数 | 512 | 512 |
+| 合計トークン数 | 528 | 528 |
+| Lambda実行時間 | 6391.49 ms | 4175.13 ms |
+| 課金対象実行時間 | 6749 ms | 4526 ms |
+| コールドスタート時間 | 357.28 ms | 350.05 ms |
+| 最大メモリ使用量 | 90 MB | 91 MB |
+| 回答終了理由 | max_tokens | max_tokens |
+
+Nova Liteでは、機械学習と深層学習の定義、種類、モデル、構造などについて説明された。一方、Nova Microでは、アルゴリズムの種類、モデルの複雑さ、データ量、訓練の難易度などについて説明された。
+
+今回の測定では、Nova Microに変更することでLambdaの実行時間が2216.36 ms短縮され、約34.7%の処理時間の削減が確認できた。
+
+一方、入出力のトークン数は変わらず、両モデルとも出力上限の512トークンに達したことで、回答が途中で切れた。また、最大メモリ使用量にも大きな違いは見られなかった。
+
+今回の測定結果から、モデルの変更によって回答内容や処理時間が変化することを確認できた。ただし、各モデル1回ずつの測定であるため、より正確な性能比較には複数回の測定が必要であると考えた。
+
 - 戻し方と、戻した結果：
+
+`terraform.tfvars` の `model_id` を `us.amazon.nova-micro-v1:0` から `us.amazon.nova-lite-v1:0` に戻し、再度Terraformのplanを実行した。
+
+```text
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+`aws_lambda_function.chat` の環境変数 `MODEL_ID` のみが元のモデルに戻ることを確認し、applyを実行した。
+
+```text
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+```
+
+再デプロイ後、変更前と同じ質問を送信し、Lambdaのログから元のモデルに戻ったことを確認した。
+
+```text
+Using model: us.amazon.nova-lite-v1:0
+```
+
+動作確認の結果は以下のとおりであった。
+
+| 項目 | 結果 |
+|---|---:|
+| 入力トークン数 | 16 |
+| 出力トークン数 | 512 |
+| 合計トークン数 | 528 |
+| Lambda実行時間 | 4378.40 ms |
+| 課金対象実行時間 | 4716 ms |
+| コールドスタート時間 | 337.46 ms |
+| 最大メモリ使用量 | 90 MB |
+| 回答終了理由 | max_tokens |
+
+以上より、Terraformの設定を元に戻して再デプロイすることで、元のモデルに切り戻せることを確認した。
+
+また、同じNova Liteでも初回と切り戻し後で実行時間に差が見られた。このことから、モデルの性能を比較する際には、1回の測定だけではなく、複数回の測定が必要であると考えた。
 
 ### 発展1 の記録
 
-<!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
+### 発展1 の記録
 
 - 接続先と、使ったモデル：
+
+Google Gemini APIに接続先を変更し、gemini-3.5-flash-liteを使用した。
+
+最初にCodespacesからcurlでAPIを直接呼び出し、「桃太郎の話を3行で教えて」という質問に対して正常に回答が返ることを確認した。
+
+単体テストでは、入力9トークン、出力76トークン、合計85トークンであり、終了理由はSTOPであった。
+
 - API の仕様（認証・リクエストとレスポンスの形）：
+
+| 項目 | Amazon Bedrock | Gemini API |
+|---|---|---|
+| 認証 | IAM実行ロール | x-goog-api-key |
+| リクエスト | messages | contents |
+| メッセージ本文 | content | parts |
+| AIの役割 | assistant | model |
+| 生成設定 | inferenceConfig | generationConfig |
+| 最大出力トークン数 | maxTokens | maxOutputTokens |
+| 回答の取得 | output.message.content | candidates[0].content.parts |
+| トークン数 | usage | usageMetadata |
+
+Pythonの標準ライブラリであるurllib.requestを使用してGemini APIに接続する処理を実装した。また、既存の画面との互換性を維持するため、Gemini APIへ送信する際にのみ会話履歴のassistantをmodelに変換した。
+
 - API キーの渡し方：
+
+Codespaces secretに保存されているGEMINI_API_KEYをAWS CLIでAWS Secrets Managerに登録した。
+
+TerraformではシークレットのARNを参照し、Lambdaの実行ロールに対象シークレットに限定したsecretsmanager:GetSecretValueの権限を追加した。
+
+Lambdaの環境変数にはシークレットのARNのみを渡し、実行時にboto3を使用してAPIキーを取得する構成とした。また、取得したAPIキーをグローバル変数にキャッシュすることで、毎回Secrets Managerへアクセスする必要がないようにした。
+
+APIキーそのものはPythonコード、Terraformの設定ファイル、state、Git、ログには記録しない構成とした。
+
 - 観測した失敗と、その原因・修正の根拠：
+
+Gemini APIの単体テスト、Terraformによるデプロイ、LambdaからのAPI呼び出しにおいて、APIの接続エラーや認証エラーは確認されなかった。
+
+操作途中でログの出力例をターミナルに入力してしまい、command not foundが発生したが、これはアプリケーションのエラーではなかった。正しいログ取得コマンドを実行することで解決した。
+
+また、1回目の質問では終了理由がMAX_TOKENSとなり、出力上限に達した。一方、追加質問では終了理由がSTOPとなり、正常に生成が終了した。
+
 - 動作の結果（Lambda のログなど）：
+
+Pythonの構文チェックとTerraformの構文検証が正常に完了した。
+
+変更計画は以下のとおりであった。
+
+```
+Plan: 1 to add, 1 to change, 0 to destroy.
+```
+
+aws_iam_role_policy.chat_lambda_geminiが新規作成され、aws_lambda_function.chatのソースコード、MODEL_ID、GEMINI_SECRET_ARNが更新されることを確認した。
+
+Secrets Managerへのアクセス権限が対象シークレットに限定されていることを確認し、applyを実行した。
+
+```
+Apply complete! Resources: 1 added, 1 changed, 0 destroyed.
+```
+
+デプロイ後、チャットアプリから質問と追加質問を送信した。
+
+| 項目 | 1回目 | 2回目 |
+|---|---:|---:|
+| モデル | gemini-3.5-flash-lite | gemini-3.5-flash-lite |
+| 入力トークン数 | 12 | 532 |
+| 出力トークン数 | 508 | 82 |
+| 合計トークン数 | 520 | 614 |
+| Lambda実行時間 | 4530.06 ms | 707.12 ms |
+| 課金対象時間 | 4867 ms | 708 ms |
+| 最大メモリ使用量 | 91 MB | 91 MB |
+| 終了理由 | MAX_TOKENS | STOP |
+
+Lambdaのログから、Gemini APIを使用して回答が生成されたことを確認した。
+
+また、追加質問では入力トークン数が12から532へ増加しており、過去の会話履歴が入力に含まれていることと整合する結果が得られた。
+
+今回の実装を通じて、LLMの接続先を変更する場合は、認証方法だけではなく、リクエスト形式、レスポンス形式、会話履歴の扱い、APIキーの管理方法などを変更する必要があることを学んだ。
+
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+
+（Bedrockへの切り戻し後に記入する。）
 
 ### 発展2 の記録
 
