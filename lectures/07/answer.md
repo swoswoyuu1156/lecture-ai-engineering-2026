@@ -4,33 +4,182 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E38FZROD6UJRV8`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-07T06:56:28.231000+00:00 2026/12/07/[$LATEST]7bf90bb9d4524beea5476d06c5a92e37 Bedrock response: {"output": {"message": {"content": [{"text": "機械学習と深層学習は、人工知能の分野における重要な技術ですが、その違いを以下に説明します：\n\n### 機械学習\n- **定義**: 機械学習は、コンピューターシステムがデータから学習し、パターンを認識して予測や意思決定を行う能力を獲得する技術です。\n- **種類**: 機械学習には、監督学習（分類や回帰タスク）、非監督学習（クラスタリング）、強化学習（エージェントが環境と相互作用して最適な行動を学ぶ）などがあります。\n- **モデル**: 機械学習のモデルには、線形回帰、ロジスティック回帰、決定木、サポートベクターマシン（SVM）、ナイーブベイズ分類器などがあります。\n- **複雑さ**: 機械学習モデルは比較的単純で、特定のタスクに特化したモデルが構築されます。\n\n### 深層学習\n- **定義**: 深層学習は、機械学習の一種で、人工ニューラルネットワーク（特に深層ニューラルネットワーク）を使用して、複雑なパターンや特徴を自動的に学習する技術です。\n- **種類**: 深層学習は主に監督学習と非監督学習で使用されますが、強化学習との組み合わせでも活用されています。\n- **モデル**: 深層学習のモデルには、多層パーセプトロン（MLP）、畳み込みニューラルネットワーク（CNN）、再帰ニューラルネットワーク（RNN）、生成対立ネットワーク（GAN）などがあります。\n- **複雑さ**: 深層学習モデルは非常に複雑で、多層のニューラルネットワークを使用し、大規模なデータセットで学習することで高性能なモデルを構築します。\n\n### 主な違い\n- **モデルの構造**: 機械学習では比較的単純なモデルを使用し、深層学習では深い層を持つニューラルネットワークを使用します。\n- **データの量**: 深層学習は多くの場合、大規模なデータセットを必要とし、機械学習は比較的少ないデータでも機能することがあります。\n- **特徴エンジニアリング**: 機械学習では手"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 16, "outputTokens": 512, "totalTokens": 528, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T06:56:28.251000+00:00 2026/12/07/[$LATEST]7bf90bb9d4524beea5476d06c5a92e37 REPORT RequestId: cb25ef3c-68ab-4ea4-8c1f-d86477a7079b    Duration: 6391.49 ms    Billed Duration: 6749 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 357.28 ms
 ```
 
 - 気づき・疑問：
+
+Terraformを用いることで、複数のAWSサービスをまとめて構築できることを確認した。また、ログインしていない状態でAPIを呼び出すと401エラーが返り、認証によってアクセスが制限されていることを確認できた。CloudWatch Logsから、トークン数や実行時間、メモリ使用量などを確認できることも分かった。一方で、出力が512トークンの上限に達し、回答が途中で切れたため、生成設定の調整も重要であると感じた。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎
 - やったこと：
+
+Terraformを使用してAWS上にチャットアプリをデプロイし、認証、回答生成、ログの確認を行った。また、実際の入出力トークン数を基に、月額推論費用を試算した。
+
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+
+### 動作
+
+2026年12月7日15時56分頃（日本時間）に、チャットアプリから「機械学習と深層学習の違いを教えてください。」と質問し、回答が生成されることを確認した。
+
+| 項目 | 結果 |
+|---|---|
+| 使用モデル（設定値） | us.amazon.nova-lite-v1:0 |
+| 入力トークン数 | 16 |
+| 出力トークン数 | 512 |
+| 合計トークン数 | 528 |
+| Lambda実行時間 | 6391.49 ms |
+| 課金対象実行時間 | 6749 ms |
+| コールドスタート時間 | 357.28 ms |
+| 設定メモリ | 128 MB |
+| 最大メモリ使用量 | 90 MB |
+| 回答終了理由 | max_tokens |
+| 未認証APIアクセス | HTTP/2 401 |
+
+回答の生成には成功したが、出力トークン数が上限の512に達したため、回答の最後が途中で切れた。
+
+### 公開範囲
+
+Web画面はURLからアクセスできるが、チャット機能を利用できるのは、terraform.tfvarsのallowed_emailsに登録されたメールアドレスで認証された利用者に限られる。
+
+一般利用者が自由にサインアップすることはできない。また、ログインせずにAPIを直接呼び出したところ、HTTP/2 401が返されたため、認証されていない利用者からのアクセスが拒否されることを確認した。
+
+### 構成
+
+講座の配布教材に基づくアプリケーションの構成は、以下のとおりである。
+
+| AWSサービス | 役割 |
+|---|---|
+| Amazon CloudFront | Web画面の配信 |
+| Amazon S3 | Web画面のファイル保存 |
+| Amazon Cognito | 利用者の認証 |
+| Amazon API Gateway | APIの提供と認証の確認 |
+| AWS Lambda | アプリケーションの処理 |
+| Amazon Bedrock | LLMによる回答の生成 |
+| Amazon CloudWatch Logs | 実行ログの記録・確認 |
+| state用Amazon S3 | Terraformのstateの保存 |
+
+Terraformのplanでは36個のリソースの作成が予定され、applyによって36個のリソースが作成されたことを確認した。
+
+### 月額試算
+
+以下の条件を仮定して、Amazon Nova Liteの月額推論費用を試算した。
+
+| 項目 | 数値 |
+|---|---:|
+| 利用者数 | 100人 |
+| 1人あたりの1日の質問数 | 10回 |
+| 月間利用日数 | 20日 |
+| 月間質問数 | 20,000回 |
+| 1回あたりの入力トークン数 | 16 |
+| 1回あたりの出力トークン数 | 512 |
+| 月間入力トークン数 | 320,000 |
+| 月間出力トークン数 | 10,240,000 |
+| 入力参考単価（100万トークンあたり） | 0.06ドル |
+| 出力参考単価（100万トークンあたり） | 0.24ドル |
+
+月間質問数：
+
+100 × 10 × 20 ＝ 20,000回
+
+入力トークンの月額費用：
+
+20,000 × 16 × 0.06 ÷ 1,000,000 ＝ 0.0192ドル
+
+出力トークンの月額費用：
+
+20,000 × 512 × 0.24 ÷ 1,000,000 ＝ 2.4576ドル
+
+合計月額推論費用：
+
+0.0192 ＋ 2.4576 ＝ **2.4768ドル/月**
+
+以上より、今回の実測トークン数と参考単価を使用した場合、月額推論費用は約2.48ドルとなる。
+
+なお、参考単価はAWS公式ブログに掲載されたAmazon Nova Liteの米国東部（オハイオ）の料金を使用した。実際に適用される最新の料金については別途確認が必要である。
+
+この金額は無料利用枠適用前の推論費用のみであり、Lambda、API Gateway、CloudFront、S3、Cognito、CloudWatch Logsなどの料金は含んでいない。
+
+また、会話を続ける場合は過去の会話履歴も入力に含まれるため、入力トークン数と利用料金が増加する可能性がある。
+
+参考資料：
+
+- Amazon Bedrockの料金：https://aws.amazon.com/bedrock/pricing/
+- AWS公式ブログ：https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
+
+ChatGPTを利用して、演習の手順の整理、実行するコマンドの確認、実行結果の分析、月額推論費用の計算、answer.mdの文章化を行った。
+
+AWSへのログイン、Terraformのplanとapplyの実行、チャットアプリの動作確認、質問の送信、未認証APIへのアクセス、Lambdaのログの取得は自分で行った。
+
 - 気づき・疑問：
+
+今回の試算では、入力トークンよりも出力トークンの費用の方が大きかった。生成する文章の長さや会話履歴によって実際の利用料金が変化するため、生成設定を調整する際には回答品質だけでなく、処理時間や費用も考慮する必要があると感じた。
 
 ### 実装 の記録
 
